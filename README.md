@@ -205,3 +205,17 @@ No license is granted beyond what is stated by the repository owner. Composio an
 
 The public distribution includes the secret-free Supabase mailbox / second-brain client and configuration contract. See `SECOND_BRAIN.md` and `client/supabase_mailbox_brain.py`. Supply your own Supabase project, publishable key, and authenticated seat JWT through environment variables only.
 
+## Sister Stack Playground
+
+The additive playground surface lives in `playground/`.
+
+Run it from the repository root:
+
+```bash
+python3 -m http.server 8765
+```
+
+Then open `http://127.0.0.1:8765/playground/`.
+
+It keeps the existing component boundaries intact and adds the `lvx.sister-stack.v1` browser envelope, BroadcastChannel fast lane, workspace dock, module registry, receipt view, native bridge hook and terminal adapter hook.
+
