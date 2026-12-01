@@ -1,0 +1,30 @@
+{
+  "supabase": {
+    "url_env": "SUPABASE_URL",
+    "publishable_key_env": "SUPABASE_PUBLISHABLE_KEY",
+    "access_token_env": "SUPABASE_ACCESS_TOKEN",
+    "auth": "authenticated user JWT with app_metadata.seat_id",
+    "service_role_client_use": false
+  },
+  "mailbox": {
+    "durable": "mailbox.envelopes",
+    "receipts": "mailbox.receipts",
+    "realtime_hint": "mailbox:hint:<seat>",
+    "public_rpc": [
+      "mailbox_deposit",
+      "mailbox_poll",
+      "mailbox_claim_next",
+      "mailbox_ack",
+      "mailbox_nack"
+    ]
+  },
+  "second_brain": {
+    "durable": "brain.memories",
+    "public_rpc": [
+      "second_brain_remember",
+      "second_brain_search",
+      "second_brain_get"
+    ],
+    "mailbox_reference_kind": "second_brain_ref"
+  }
+}
