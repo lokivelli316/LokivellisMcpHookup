@@ -8,3 +8,4 @@
 *secrets*
 __pycache__/
 *.pyc
+\nbridge/data/\n.env\n.env.*\n!.env.example\n*.token\n*.jwt\n
