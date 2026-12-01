@@ -203,19 +203,17 @@ The private repository remains the operator-side working copy. This public repos
 No license is granted beyond what is stated by the repository owner. Composio and connected applications remain governed by their own terms, permissions, APIs, and rate limits.
 ## Supabase mailbox + second brain
 
-The public distribution includes the secret-free Supabase mailbox / second-brain client and configuration contract. See `SECOND_BRAIN.md` and `client/supabase_mailbox_brain.py`. Supply your own Supabase project, publishable key, and authenticated seat JWT through environment variables only.
+The public distribution includes the secret-free Supabase mailbox / second-brain client and configuration contract. See `SECOND_BRAIN.md` and `client/supabase_mailbox_brain.py`. Supply your own Supabase project, publishable key, and authenticated seat JWT through environment variables only.\n\n## Sister Stack Playground
 
-## Sister Stack Playground
+The additive playground lives in `playground/` and the loopback adapter in `bridge/`.
 
-The additive playground surface lives in `playground/`.
-
-Run it from the repository root:
+Integrated Termux launch:
 
 ```bash
-python3 -m http.server 8765
+bash bridge/run_termux.sh
 ```
 
 Then open `http://127.0.0.1:8765/playground/`.
 
-It keeps the existing component boundaries intact and adds the `lvx.sister-stack.v1` browser envelope, BroadcastChannel fast lane, workspace dock, module registry, receipt view, native bridge hook and terminal adapter hook.
-
+The v0.2 line adds the `lvx.sister-stack.v1` envelope, BroadcastChannel fast lane, live wterm browser sandbox seat, Forge Control Plane adapter, mailbox/second-brain cockpit, workspace dock, and receipt views while preserving the existing runtime boundaries. Static preview remains available with `python3 -m http.server 8765`, but bridge-backed controls correctly remain HOLD in that mode.
+\n
