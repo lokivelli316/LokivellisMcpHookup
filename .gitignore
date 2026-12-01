@@ -1,11 +1,11 @@
 .env
+.env.*
+!.env.example
 *.env
 *.key
 *.pem
-*.p12
-*.pfx
-*credentials*
-*secrets*
+*.token
+*.jwt
 __pycache__/
 *.pyc
-\nbridge/data/\n.env\n.env.*\n!.env.example\n*.token\n*.jwt\n
+bridge/data/
