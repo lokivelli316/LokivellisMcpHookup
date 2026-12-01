@@ -3,12 +3,15 @@ const RECEIPT_KEY = "lvx.sister-stack.receipts.v1";
 const BUS_KEY = "lvx.sister-stack.bus.v1";
 const subscribers = new Set();
 const terminals = new Map();
+const bridgePromises = new Map();
 let modules = [];
 let channel = null;
+let bridgeState = {ready:false, mutations:false};
 
 const $ = (id) => document.getElementById(id);
 const iso = () => new Date().toISOString();
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : `lvx-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function safeParse(text, fallback = {}) {
   try { return JSON.parse(text); } catch { return fallback; }
@@ -61,8 +64,9 @@ function appendBus(envelope, direction) {
 
 function validateEnvelope(e) {
   return !!e && e.namespace === NS && e.version === 1 &&
-    typeof e.event_id === "string" && typeof e.source === "string" &&
-    typeof e.target === "string" && typeof e.kind === "string";
+    typeof e.event_id === "string" && typeof e.correlation_id === "string" &&
+    typeof e.source === "string" && typeof e.target === "string" &&
+    typeof e.kind === "string" && (!e.payload || typeof e.payload === "object");
 }
 
 function ingest(envelope, transport = "local") {
@@ -82,20 +86,34 @@ function ingest(envelope, transport = "local") {
   return true;
 }
 
+function handoffToNativeBridge(envelope) {
+  if (!window.LVX_NATIVE_BRIDGE || typeof window.LVX_NATIVE_BRIDGE.emit !== "function") return null;
+  try {
+    const promise = Promise.resolve(window.LVX_NATIVE_BRIDGE.emit(envelope))
+      .then(result => {
+        addReceipt(envelope, "bridge_handoff", {bridge:"LVX_NATIVE_BRIDGE", ok:true});
+        return result;
+      })
+      .catch(err => {
+        addReceipt(envelope, "bridge_error", {bridge:"LVX_NATIVE_BRIDGE", message:String(err)});
+        throw err;
+      })
+      .finally(() => bridgePromises.delete(envelope.event_id));
+    bridgePromises.set(envelope.event_id, promise);
+    return promise;
+  } catch (err) {
+    addReceipt(envelope, "bridge_error", {bridge:"LVX_NATIVE_BRIDGE", message:String(err)});
+    return null;
+  }
+}
+
 function emit(input) {
   const envelope = validateEnvelope(input) ? input : makeEnvelope(input);
   appendBus(envelope, "OUT");
   addReceipt(envelope, "emitted", {transport:"browser-local"});
   if (channel) channel.postMessage(envelope);
   window.dispatchEvent(new CustomEvent("lvx-envelope", {detail: envelope}));
-  if (window.LVX_NATIVE_BRIDGE && typeof window.LVX_NATIVE_BRIDGE.emit === "function") {
-    try {
-      window.LVX_NATIVE_BRIDGE.emit(envelope);
-      addReceipt(envelope, "bridge_handoff", {bridge:"LVX_NATIVE_BRIDGE"});
-    } catch (err) {
-      addReceipt(envelope, "bridge_error", {message:String(err)});
-    }
-  }
+  handoffToNativeBridge(envelope);
   subscribers.forEach(fn => {
     try { fn(envelope); } catch (err) { console.error(err); }
   });
@@ -105,7 +123,7 @@ function emit(input) {
 function registerTerminal(name, adapter) {
   if (!name || !adapter || typeof adapter !== "object") throw new Error("name and adapter required");
   terminals.set(name, adapter);
-  $("terminalMonitor").textContent += `\n[terminal] registered: ${name}`;
+  if ($("terminalMonitor")) $("terminalMonitor").textContent += `\n[terminal] registered: ${name}`;
   return () => terminals.delete(name);
 }
 
@@ -114,7 +132,8 @@ window.LVX = Object.freeze({
   emit,
   subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
   registerTerminal,
-  getModules() { return structuredClone(modules); }
+  getModules() { return structuredClone(modules); },
+  bridgeState() { return {...bridgeState}; }
 });
 
 if ("BroadcastChannel" in window) {
@@ -134,16 +153,16 @@ function statusClass(status) {
 
 function renderModules() {
   $("moduleGrid").innerHTML = modules.map(m => `
-    <article class="module" id="module-${m.id}">
-      <div class="row"><h3 style="flex:1">${m.name}</h3><span class="status ${statusClass(m.status)}">${m.status}</span></div>
-      <p>${m.summary}</p>
-      <div class="mono note">${m.boundary}</div>
+    <article class="module" id="module-${esc(m.id)}">
+      <div class="row"><h3 style="flex:1">${esc(m.name)}</h3><span class="status ${statusClass(m.status)}">${esc(m.status)}</span></div>
+      <p>${esc(m.summary)}</p>
+      <div class="mono note">${esc(m.boundary)}</div>
     </article>`).join("");
 
   $("burgerLayers").innerHTML = modules.filter(m => m.layer).map(m => `
-    <button class="layer" data-module="${m.id}">
-      <span><strong>${m.layer}</strong> · ${m.name}</span>
-      <span class="status ${statusClass(m.status)}">${m.status}</span>
+    <button class="layer" data-module="${esc(m.id)}">
+      <span><strong>${esc(m.layer)}</strong> · ${esc(m.name)}</span>
+      <span class="status ${statusClass(m.status)}">${esc(m.status)}</span>
     </button>`).join("");
 
   document.querySelectorAll("[data-module]").forEach(btn => btn.addEventListener("click", () => {
@@ -153,7 +172,7 @@ function renderModules() {
 
   const counts = modules.reduce((a,m)=>(a[m.status]=(a[m.status]||0)+1,a),{});
   $("runtimeSummary").innerHTML = Object.entries(counts).map(([k,v]) =>
-    `<span class="status ${statusClass(k)}" style="margin:3px">${k}: ${v}</span>`).join("");
+    `<span class="status ${statusClass(k)}" style="margin:3px">${esc(k)}: ${v}</span>`).join("");
 }
 
 function renderBus() {
@@ -167,16 +186,125 @@ function renderReceipts() {
   const receipts = loadArray(RECEIPT_KEY);
   $("receiptLog").innerHTML = receipts.length ? receipts.slice().reverse().map(r => `
     <div class="receipt">
-      <div class="row"><b>${r.state}</b><span class="mono note">${r.at}</span></div>
-      <div class="mono">event ${r.event_id}</div>
-      <div class="mono note">corr ${r.correlation_id}</div>
-      <div class="note">${JSON.stringify(r.detail)}</div>
+      <div class="row"><b>${esc(r.state)}</b><span class="mono note">${esc(r.at)}</span></div>
+      <div class="mono">event ${esc(r.event_id)}</div>
+      <div class="mono note">corr ${esc(r.correlation_id)}</div>
+      <div class="note">${esc(JSON.stringify(r.detail))}</div>
     </div>`).join("") : '<p class="note">No browser-local receipts yet.</p>';
 }
 
 function activate(name) {
   document.querySelectorAll("[data-view]").forEach(v => v.classList.toggle("active", v.dataset.view === name));
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+}
+
+async function setupNativeBridge() {
+  const el = $("nativeBridgeStatus");
+  try {
+    const resp = await fetch("/bridge/status", {cache:"no-store"});
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (!data.ok || data.namespace !== NS) throw new Error("unexpected bridge response");
+
+    bridgeState = {
+      ready: true,
+      mutations: data.forge_mutations_configured === true,
+      forge: data.forge_status || null,
+      forge_error: data.forge_error || null
+    };
+
+    window.LVX_NATIVE_BRIDGE = Object.freeze({
+      async emit(envelope) {
+        const r = await fetch("/bridge/lvx/envelope", {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(envelope)
+        });
+        const value = await r.json().catch(() => ({}));
+        if (!r.ok || value.ok === false) throw new Error(value.error || `bridge HTTP ${r.status}`);
+        return value;
+      }
+    });
+
+    if (el) {
+      el.innerHTML = `<span class="status live">LIVE</span> loopback bridge · Forge mutations ${bridgeState.mutations ? '<b style="color:var(--green)">CONFIGURED</b>' : '<b class="warn">HOLD</b>'}`;
+    }
+    if ($("forgeMutationStatus")) {
+      $("forgeMutationStatus").className = "status " + (bridgeState.mutations ? "live" : "hold");
+      $("forgeMutationStatus").textContent = bridgeState.mutations ? "MUTATIONS CONFIGURED" : "MUTATIONS HOLD";
+    }
+    await loadForgeProjects();
+  } catch (err) {
+    bridgeState = {ready:false, mutations:false, error:String(err)};
+    if (el) el.innerHTML = '<span class="status hold">HOLD</span> loopback bridge not detected; run <span class="mono">python3 bridge/server.py</span>';
+  }
+}
+
+async function loadForgeProjects() {
+  const target = $("forgeProjects");
+  if (!target) return;
+  if (!bridgeState.ready) {
+    target.innerHTML = '<p class="note">Loopback bridge not connected.</p>';
+    return;
+  }
+  try {
+    const resp = await fetch("/bridge/forge/projects", {cache:"no-store"});
+    const data = await resp.json();
+    if (!resp.ok || !data.ok || !Array.isArray(data.projects)) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (!data.projects.length) {
+      target.innerHTML = '<p class="note">Forge registry is reachable and currently empty.</p>';
+      return;
+    }
+    target.innerHTML = data.projects.map(p => {
+      const state = esc(p.state || "UNKNOWN");
+      const status = state === "LIVE" ? "live" : state === "DISABLED" ? "hold" : "source";
+      const process = p.process?.running ? "RUNNING" : (p.process?.owned ? "STOPPED" : "UNOWNED");
+      return `<article class="module">
+        <div class="row"><h3 style="flex:1">${esc(p.name || p.id)}</h3><span class="status ${status}">${state}</span></div>
+        <p class="mono">${esc(p.id)} · ${esc(p.profile || "")} · port ${esc(p.port || "—")}</p>
+        <div class="note">process: ${esc(process)} · listener: ${p.port_listening ? "yes" : "no"}</div>
+        <div class="row" style="margin-top:9px">
+          <button class="btn forge-action" data-project="${esc(p.id)}" data-action="start" ${bridgeState.mutations ? "" : "disabled"}>Start</button>
+          <button class="btn forge-action" data-project="${esc(p.id)}" data-action="stop" ${bridgeState.mutations ? "" : "disabled"}>Stop</button>
+          <button class="btn forge-health" data-project="${esc(p.id)}">Health</button>
+        </div>
+        <pre class="forge-health-out" data-health-for="${esc(p.id)}" style="display:none"></pre>
+      </article>`;
+    }).join("");
+
+    document.querySelectorAll(".forge-action").forEach(btn => btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        const envelope = emit({
+          source:"operator",
+          target:"forge-control-plane",
+          kind:"forge.action",
+          payload:{project_id:btn.dataset.project, action:btn.dataset.action, body:{}}
+        });
+        const pending = bridgePromises.get(envelope.event_id);
+        if (pending) await pending;
+        await loadForgeProjects();
+      } catch (err) {
+        alert("Forge action HOLD: " + String(err));
+      } finally {
+        btn.disabled = !bridgeState.mutations;
+      }
+    }));
+
+    document.querySelectorAll(".forge-health").forEach(btn => btn.addEventListener("click", async () => {
+      const out = document.querySelector(`[data-health-for="${CSS.escape(btn.dataset.project)}"]`);
+      if (out) { out.style.display = "block"; out.textContent = "checking…"; }
+      try {
+        const r = await fetch(`/bridge/forge/projects/${encodeURIComponent(btn.dataset.project)}/health`, {cache:"no-store"});
+        const d = await r.json();
+        if (out) out.textContent = JSON.stringify(d.health || d, null, 2);
+      } catch (err) {
+        if (out) out.textContent = String(err);
+      }
+    }));
+  } catch (err) {
+    target.innerHTML = `<p class="warn">Forge inventory HOLD: ${esc(err)}</p>`;
+  }
 }
 
 document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => activate(btn.dataset.tab)));
@@ -198,6 +326,7 @@ $("emit").addEventListener("click", () => {
 
 $("clearBus").addEventListener("click", () => { localStorage.removeItem(BUS_KEY); renderBus(); });
 $("clearReceipts").addEventListener("click", () => { localStorage.removeItem(RECEIPT_KEY); renderReceipts(); });
+$("refreshForge")?.addEventListener("click", loadForgeProjects);
 
 $("loadWorkspace").addEventListener("click", () => {
   const url = $("workspaceUrl").value.trim();
@@ -225,3 +354,4 @@ fetch("./config.json", {cache:"no-store"})
 
 renderBus();
 renderReceipts();
+setupNativeBridge();
