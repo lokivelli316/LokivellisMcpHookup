@@ -69,8 +69,8 @@
       "name": "wterm",
       "status": "EXTERNAL",
       "layer": "Cheese 2",
-      "summary": "Browser terminal component for live seat/job panes.",
-      "boundary": "Terminal surface only. registerTerminal adapter hook is exposed by this playground."
+      "summary": "Live browser terminal seat is wired on this branch; acceptance is pending CI.",
+      "boundary": "Browser sandbox terminal only. Host/Termux PTY is a separate bridge."
     },
     {
       "id": "superset",
@@ -105,4 +105,4 @@
       "boundary": "HOLD until a real authenticated/local PTY transport is wired and accepted. Browser sandbox is not the host shell."
     }
   ]
-}\n
+}
