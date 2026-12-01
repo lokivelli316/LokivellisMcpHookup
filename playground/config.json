@@ -67,10 +67,10 @@
     {
       "id": "wterm",
       "name": "wterm",
-      "status": "EXTERNAL",
+      "status": "LIVE",
       "layer": "Cheese 2",
-      "summary": "Live browser terminal seat is wired on this branch; acceptance is pending CI.",
-      "boundary": "Browser sandbox terminal only. Host/Termux PTY is a separate bridge."
+      "summary": "Verified browser sandbox terminal seat with real wterm + just-bash, parent LVX registration, and WebMCP surface.",
+      "boundary": "LIVE for the browser sandbox terminal acceptance boundary only. Termux host PTY remains HOLD."
     },
     {
       "id": "superset",

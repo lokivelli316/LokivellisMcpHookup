@@ -208,7 +208,7 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
           </div>
           <p class="note">Cross-origin pages may display but cannot be introspected. Same-origin/local apps can opt into the LVX envelope bridge with <span class="mono">postMessage</span>.</p>
           <h3>wterm adapter seat</h3>
-          <div class="status source">WIRED ON v0.2 BRANCH</div>
+          <div class="status live">LIVE BROWSER SANDBOX</div>
           <p class="note">The live browser sandbox terminal registers through <span class="mono">window.LVX.registerTerminal(name, adapter)</span>. Host Termux PTY remains a separate HOLD boundary.</p>
           <pre class="terminal" id="terminalMonitor">[playground] terminal bridge ready
 [wterm] browser sandbox seat expected
@@ -219,7 +219,7 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
     </section>
 
     <section data-view="terminal" class="card" style="margin-top:12px">
-      <div class="row"><h2 style="flex:1">Live wterm Seat</h2><span id="wtermStatus" class="status source">ACCEPTANCE RUNNING</span></div>
+      <div class="row"><h2 style="flex:1">Live wterm Seat</h2><span id="wtermStatus" class="status live">LIVE BROWSER SANDBOX</span></div>
       <p class="note">Real wterm + just-bash browser sandbox. This is deliberately separate from the Termux host PTY bridge.</p>
       <iframe src="./wterm.html" class="frame" style="min-height:650px" title="Live Sister Stack wterm terminal"></iframe>
     </section>

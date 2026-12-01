@@ -110,3 +110,7 @@ The UI and browser sandbox terminal still load, but Forge/Supabase bridge contro
 - `HOLD`: implementation exists but that acceptance boundary is not verified/configured
 - `SOURCE`: existing source/build is available for wiring
 - `EXTERNAL`: external component or adapter boundary, not automatically claimed installed
+
+## Browser acceptance status
+
+The wterm browser-sandbox boundary is verified by GitHub Actions with both the standalone terminal acceptance and parent playground/bridge integration jobs passing. This does not promote the Termux host PTY bridge or authenticated Supabase seat runtime; those remain HOLD.
