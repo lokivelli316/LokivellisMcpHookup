@@ -11,12 +11,12 @@ await page.waitForFunction(() => window.__WTERM_LIVE__?.ready === true, null, {t
 await page.evaluate(async () => {
   await window.__WTERM_LIVE__.type("echo WTERM_LVX_OK\r");
 });
-await page.waitForFunction(() => window.__WTERM_LIVE__.readText().includes("WTERM_LVX_OK"), null, {timeout:30000});
-const state = await page.evaluate(() => ({
+await page.waitForFunction(async () => (await window.__WTERM_LIVE__.readText()).includes("WTERM_LVX_OK"), null, {timeout:30000});
+const state = await page.evaluate(async () => ({
   ready: window.__WTERM_LIVE__.ready,
   mode: window.__WTERM_LIVE__.mode,
   cwd: window.__WTERM_LIVE__.cwd(),
-  text: window.__WTERM_LIVE__.readText().slice(-800)
+  text: (await window.__WTERM_LIVE__.readText()).slice(-800)
 }));
 if (!state.ready || state.mode !== "browser-sandbox" || !state.text.includes("WTERM_LVX_OK")) {
   throw new Error("wterm integration acceptance failed: " + JSON.stringify(state));
