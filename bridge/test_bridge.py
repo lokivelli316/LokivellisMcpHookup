@@ -45,7 +45,7 @@ class BridgeTest(unittest.TestCase):
         origin=f"http://127.0.0.1:{cls.forge.server_port}"
 
         proxy=bridge.ForgeProxy(origin,SECRET)
-        handler=lambda *a,**kw: bridge.BridgeHandler(*a,repo_root=Path(cls.tmp.name),forge=proxy,**kw)
+        handler=lambda *a,**kw: bridge.BridgeHandler(*a,repo_root=Path(cls.tmp.name),forge=proxy,supabase=SupabaseLane("", "", ""),**kw)
         cls.api=ThreadingHTTPServer(("127.0.0.1",0),handler)
         threading.Thread(target=cls.api.serve_forever,daemon=True).start()
         cls.base=f"http://127.0.0.1:{cls.api.server_port}"
