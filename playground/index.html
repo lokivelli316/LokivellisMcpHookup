@@ -78,7 +78,7 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
     <nav class="nav">
       <button class="active" data-tab="stack">Burger Stack</button>
       <button data-tab="modules">Modules</button>
-      <button data-tab="bus">Bus</button>
+      <button data-tab="bus">Bus</button>\n      <button data-tab="forge">Forge</button>
       <button data-tab="workspace">Workspace</button>\n      <button data-tab="terminal">Terminal</button>
       <button data-tab="receipts">Receipts</button>
     </nav>
@@ -102,7 +102,7 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
   <section class="grid">
     <article class="card"><h2>Runtime boundary</h2><div id="runtimeSummary">Loading module registry…</div></article>
     <article class="card"><h2>Event channel</h2><div class="mono">lvx.sister-stack.v1</div><p class="note">BroadcastChannel is the browser-fast lane. Durable delivery remains the mailbox/runtime layer.</p></article>
-    <article class="card"><h2>Security boundary</h2><p>No Composio keys, Supabase access tokens, service-role keys or connected-account IDs are accepted by this browser surface.</p></article>
+    <article class="card"><h2>Security boundary</h2><p>No Composio keys, Supabase access tokens, service-role keys or connected-account IDs are accepted by this browser surface.</p></article>\n    <article class="card"><h2>Loopback bridge</h2><div id="nativeBridgeStatus"><span class="status hold">HOLD</span> probing same-origin bridge…</div></article>
   </section>
 
   <section class="views">
@@ -133,6 +133,16 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
         <button class="btn" id="clearBus">Clear local log</button>
       </div>
       <pre id="busLog">No envelopes yet.</pre>
+    </section>
+
+    <section data-view="forge" class="card" style="margin-top:12px">
+      <div class="row">
+        <h2 style="flex:1">Forge Control Plane</h2>
+        <span id="forgeMutationStatus" class="status hold">MUTATIONS HOLD</span>
+        <button class="btn" id="refreshForge">Refresh</button>
+      </div>
+      <p class="note">Read-only inventory comes from the existing Forge API through the loopback bridge. Start/stop requests travel as <span class="mono">forge.action</span> LVX envelopes; the browser never receives the Forge control token.</p>
+      <div id="forgeProjects" class="moduleGrid"><p class="note">Bridge not connected.</p></div>
     </section>
 
     <section data-view="workspace" class="card" style="margin-top:12px">
