@@ -240,6 +240,27 @@ class BridgeHandler(SimpleHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         try:
             body = self._body()
+            if path == "/bridge/mailbox/poll":
+                return self._json(200, {"ok": True, "result": self.supabase.poll(body.get("limit", 20))})
+            if path == "/bridge/mailbox/deposit":
+                return self._json(200, {"ok": True, "result": self.supabase.deposit(
+                    body.get("recipient_id", ""), body.get("payload") or {}, body.get("dedup_key", "")
+                )})
+            if path == "/bridge/brain/search":
+                return self._json(200, {"ok": True, "result": self.supabase.brain_search(
+                    body.get("query", ""), body.get("namespace"), body.get("limit", 20)
+                )})
+            if path == "/bridge/brain/remember":
+                return self._json(200, {"ok": True, "result": self.supabase.brain_remember(
+                    body.get("content", ""),
+                    title=body.get("title"),
+                    namespace=body.get("namespace") or "global",
+                    kind=body.get("kind") or "note",
+                    tags=body.get("tags") if isinstance(body.get("tags"), list) else [],
+                    metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else {},
+                    visibility=body.get("visibility") or "shared",
+                )})
+
             if path == "/bridge/lvx/envelope":
                 envelope = validate_envelope(body)
                 receipt = append_receipt(
@@ -299,7 +320,7 @@ def run(bind: str, port: int, forge_origin: str, forge_token: str, forge_token_f
     print(f"LVX SISTER STACK BRIDGE v{VERSION}")
     print(f"Playground: http://127.0.0.1:{port}/playground/")
     print(f"Forge: {forge.origin}")
-    print("Forge mutations: " + ("CONFIGURED" if token else "HOLD (no server-side token configured)"))
+    print("Forge mutations: " + ("CONFIGURED" if token else "HOLD (no server-side token configured)"))\n    print("Supabase seat lane: " + ("CONFIGURED" if supabase.configured else "HOLD (seat credentials not configured)"))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
