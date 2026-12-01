@@ -79,7 +79,7 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
       <button class="active" data-tab="stack">Burger Stack</button>
       <button data-tab="modules">Modules</button>
       <button data-tab="bus">Bus</button>
-      <button data-tab="workspace">Workspace</button>
+      <button data-tab="workspace">Workspace</button>\n      <button data-tab="terminal">Terminal</button>
       <button data-tab="receipts">Receipts</button>
     </nav>
   </header>
@@ -154,6 +154,12 @@ pre{white-space:pre-wrap;overflow:auto;background:#010302;border:1px solid #1833
         </div>
         <iframe id="workspaceFrame" class="frame" title="Sister Stack workspace"></iframe>
       </div>
+    </section>
+
+    <section data-view="terminal" class="card" style="margin-top:12px">
+      <div class="row"><h2 style="flex:1">Live wterm Seat</h2><span class="status source">BROWSER SANDBOX</span></div>
+      <p class="note">Real wterm terminal + just-bash sandbox. This is deliberately separate from the Termux host PTY bridge.</p>
+      <iframe src="./wterm.html" class="frame" style="min-height:650px" title="Live Sister Stack wterm terminal"></iframe>
     </section>
 
     <section data-view="receipts" class="card" style="margin-top:12px">
