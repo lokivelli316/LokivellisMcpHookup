@@ -82,7 +82,7 @@ for token in [
 
 supa_py = (ROOT.parent / "bridge" / "supabase_lane.py").read_text(encoding="utf-8")
 for token in [
-    "SUPABASE", "mailbox_poll", "mailbox_deposit",
+    "SupabaseLane", "mailbox_poll", "mailbox_deposit",
     "second_brain_search", "second_brain_remember",
 ]:
     if token not in supa_py:
