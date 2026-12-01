@@ -1,0 +1,25 @@
+name: Sister Stack Playground smoke
+
+on:
+  push:
+    branches: ["sister-stack-playground-v0.1"]
+  pull_request:
+    paths:
+      - "playground/**"
+      - "assets/mcp-burger-hero.png"
+      - ".github/workflows/playground-smoke.yml"
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: JavaScript syntax
+        run: node --check playground/app.js
+      - name: JSON parse
+        run: python -m json.tool playground/config.json >/dev/null
+      - name: Static contract smoke
+        run: python playground/smoke_test.py
