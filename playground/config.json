@@ -95,6 +95,14 @@
       "layer": "Bottom Bun",
       "summary": "Gateway/device/channel adapter candidate.",
       "boundary": "External channels and device reach. It does not own Sister Stack state."
+    },
+    {
+      "id": "termux-pty-bridge",
+      "name": "Termux PTY Bridge",
+      "status": "HOLD",
+      "layer": null,
+      "summary": "Host-shell bridge from the browser terminal into the existing Termux/Forge execution substrate.",
+      "boundary": "HOLD until a real authenticated/local PTY transport is wired and accepted. Browser sandbox is not the host shell."
     }
   ]
-}
+}\n
