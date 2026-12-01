@@ -8,7 +8,7 @@ required = [
     ROOT / "index.html",
     ROOT / "app.js",
     ROOT / "config.json",
-    ROOT.parent / "assets" / "mcp-burger-hero.png",
+    ROOT.parent / "assets" / "mcp-burger-hero.jpg",
 ]
 missing = [str(p.relative_to(ROOT.parent)) for p in required if not p.exists()]
 if missing:
