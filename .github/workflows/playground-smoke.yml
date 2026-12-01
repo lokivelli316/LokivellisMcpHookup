@@ -1,5 +1,6 @@
 name: Sister Stack Playground smoke
 on:
+  workflow_dispatch:
   push:
     branches: [main, sister-stack-playground-v0.1, sister-stack-wterm-v0.2]
   pull_request:
