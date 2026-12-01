@@ -2,7 +2,10 @@ name: Sister Stack Playground smoke
 
 on:
   push:
-    branches: ["sister-stack-playground-v0.1"]
+    branches:
+      - main
+      - sister-stack-playground-v0.1
+      - sister-stack-wterm-v0.2
   pull_request:
     paths:
       - "playground/**"
@@ -10,16 +13,44 @@ on:
       - ".github/workflows/playground-smoke.yml"
 
 jobs:
-  smoke:
+  static-smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
       - name: JavaScript syntax
-        run: node --check playground/app.js
+        run: |
+          node --check playground/app.js
+          node --check playground/wterm-live.js
+          node --check playground/wterm_e2e.mjs
       - name: JSON parse
         run: python -m json.tool playground/config.json >/dev/null
       - name: Static contract smoke
         run: python playground/smoke_test.py
+
+  wterm-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install pinned browser test runtime
+        run: |
+          npm install --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Serve playground
+        run: |
+          python3 -m http.server 8765 >/tmp/lvx-http.log 2>&1 &
+          echo $! >/tmp/lvx-http.pid
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8765/playground/wterm.html >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/lvx-http.log
+          exit 1
+      - name: Browser acceptance
+        run: node playground/wterm_e2e.mjs
