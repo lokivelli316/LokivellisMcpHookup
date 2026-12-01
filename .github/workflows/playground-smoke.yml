@@ -25,7 +25,7 @@ jobs:
         run: |
           node --check playground/app.js
           node --check playground/wterm-live.js
-          node --check playground/wterm_e2e.mjs
+          node --check playground/wterm_e2e.mjs\n          node --check playground/playground_e2e.mjs
       - name: Python syntax
         run: |
           python -m py_compile bridge/server.py bridge/supabase_lane.py bridge/test_bridge.py bridge/test_supabase_lane.py playground/smoke_test.py
