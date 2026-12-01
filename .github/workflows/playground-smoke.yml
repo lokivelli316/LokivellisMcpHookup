@@ -21,20 +21,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+
       - name: JavaScript syntax
         run: |
           node --check playground/app.js
           node --check playground/wterm-live.js
-          node --check playground/wterm_e2e.mjs\n          node --check playground/playground_e2e.mjs
+          node --check playground/wterm_e2e.mjs
+          node --check playground/playground_e2e.mjs
+
+      - name: Termux launcher syntax
+        run: bash -n bridge/run_termux.sh
+
       - name: Python syntax
         run: |
-          python -m py_compile bridge/server.py bridge/supabase_lane.py bridge/test_bridge.py bridge/test_supabase_lane.py playground/smoke_test.py
+          python -m py_compile             bridge/server.py             bridge/supabase_lane.py             bridge/test_bridge.py             bridge/test_supabase_lane.py             playground/smoke_test.py
+
       - name: JSON parse
         run: python -m json.tool playground/config.json >/dev/null
+
       - name: Static contract smoke
         run: python playground/smoke_test.py
+
       - name: Forge bridge unit contract
         run: python bridge/test_bridge.py
+
       - name: Supabase lane unit contract
         run: python bridge/test_supabase_lane.py
 
@@ -46,10 +56,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+
       - name: Install pinned browser test runtime
         run: |
           npm install --no-save playwright@1.65.1
           npx playwright install --with-deps chromium
+
       - name: Serve playground
         run: |
           python3 -m http.server 8765 >/tmp/lvx-http.log 2>&1 &
@@ -60,5 +72,8 @@ jobs:
           done
           cat /tmp/lvx-http.log
           exit 1
+
       - name: Browser acceptance
-        run: node playground/wterm_e2e.mjs
+        run: |
+          node playground/wterm_e2e.mjs
+          node playground/playground_e2e.mjs
