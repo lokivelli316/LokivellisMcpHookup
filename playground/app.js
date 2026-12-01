@@ -6,7 +6,7 @@ const terminals = new Map();
 const bridgePromises = new Map();
 let modules = [];
 let channel = null;
-let bridgeState = {ready:false, mutations:false};
+let bridgeState = {ready:false, mutations:false, supabaseConfigured:false};
 
 const $ = (id) => document.getElementById(id);
 const iso = () => new Date().toISOString();
@@ -36,7 +36,7 @@ function makeEnvelope({source, target, kind, payload, correlation_id}) {
     source,
     target,
     kind,
-    payload,
+    payload: payload || {},
     transport: "browser-local"
   };
 }
@@ -81,7 +81,9 @@ function ingest(envelope, transport = "local") {
       if (typeof adapter.write === "function") {
         adapter.write(`[LVX] ${envelope.kind} ${envelope.source} -> ${envelope.target}\r\n`);
       }
-    } catch (err) { console.warn("terminal adapter failed", name, err); }
+    } catch (err) {
+      console.warn("terminal adapter failed", name, err);
+    }
   }
   return true;
 }
@@ -198,6 +200,25 @@ function activate(name) {
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
 }
 
+async function bridgePost(path, body) {
+  const resp = await fetch(path, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body || {})
+  });
+  const value = await resp.json().catch(() => ({}));
+  if (!resp.ok || value.ok === false) throw new Error(value.error || `bridge HTTP ${resp.status}`);
+  return value;
+}
+
+function setSupabaseControls(configured) {
+  document.querySelectorAll(".supabase-action").forEach(btn => { btn.disabled = !configured; });
+  const el = $("supabaseStatus");
+  if (!el) return;
+  el.className = "status " + (configured ? "live" : "hold");
+  el.textContent = configured ? "SEAT LANE CONFIGURED" : "SEAT LANE HOLD";
+}
+
 async function setupNativeBridge() {
   const el = $("nativeBridgeStatus");
   try {
@@ -210,32 +231,29 @@ async function setupNativeBridge() {
       ready: true,
       mutations: data.forge_mutations_configured === true,
       forge: data.forge_status || null,
-      forge_error: data.forge_error || null
+      forge_error: data.forge_error || null,
+      supabaseConfigured: data.supabase?.configured === true,
+      supabase: data.supabase || null
     };
 
     window.LVX_NATIVE_BRIDGE = Object.freeze({
       async emit(envelope) {
-        const r = await fetch("/bridge/lvx/envelope", {
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify(envelope)
-        });
-        const value = await r.json().catch(() => ({}));
-        if (!r.ok || value.ok === false) throw new Error(value.error || `bridge HTTP ${r.status}`);
-        return value;
+        return bridgePost("/bridge/lvx/envelope", envelope);
       }
     });
 
     if (el) {
-      el.innerHTML = `<span class="status live">LIVE</span> loopback bridge · Forge mutations ${bridgeState.mutations ? '<b style="color:var(--green)">CONFIGURED</b>' : '<b class="warn">HOLD</b>'}`;
+      el.innerHTML = `<span class="status live">LIVE</span> loopback bridge · Forge mutations ${bridgeState.mutations ? '<b style="color:var(--green)">CONFIGURED</b>' : '<b class="warn">HOLD</b>'} · Supabase ${bridgeState.supabaseConfigured ? '<b style="color:var(--green)">CONFIGURED</b>' : '<b class="warn">HOLD</b>'}`;
     }
     if ($("forgeMutationStatus")) {
       $("forgeMutationStatus").className = "status " + (bridgeState.mutations ? "live" : "hold");
       $("forgeMutationStatus").textContent = bridgeState.mutations ? "MUTATIONS CONFIGURED" : "MUTATIONS HOLD";
     }
+    setSupabaseControls(bridgeState.supabaseConfigured);
     await loadForgeProjects();
   } catch (err) {
-    bridgeState = {ready:false, mutations:false, error:String(err)};
+    bridgeState = {ready:false, mutations:false, supabaseConfigured:false, error:String(err)};
+    setSupabaseControls(false);
     if (el) el.innerHTML = '<span class="status hold">HOLD</span> loopback bridge not detected; run <span class="mono">python3 bridge/server.py</span>';
   }
 }
@@ -255,6 +273,7 @@ async function loadForgeProjects() {
       target.innerHTML = '<p class="note">Forge registry is reachable and currently empty.</p>';
       return;
     }
+
     target.innerHTML = data.projects.map(p => {
       const state = esc(p.state || "UNKNOWN");
       const status = state === "LIVE" ? "live" : state === "DISABLED" ? "hold" : "source";
@@ -307,6 +326,107 @@ async function loadForgeProjects() {
   }
 }
 
+async function mailboxPoll() {
+  const out = $("mailboxPollOut");
+  out.textContent = "polling…";
+  try {
+    const value = await bridgePost("/bridge/mailbox/poll", {limit:20});
+    out.textContent = JSON.stringify(value.result, null, 2);
+  } catch (err) {
+    out.textContent = "HOLD: " + String(err);
+  }
+}
+
+async function mailboxDeposit() {
+  const out = $("mailDepositOut");
+  const payload = safeParse($("mailPayload").value.trim() || "{}", null);
+  if (payload === null) {
+    out.textContent = "Payload JSON is invalid.";
+    return;
+  }
+  payload.kind = $("mailKind").value.trim() || payload.kind || "message";
+  const dedup = $("mailDedup").value.trim();
+  if (!dedup) {
+    out.textContent = "Dedup key is required.";
+    return;
+  }
+  out.textContent = "depositing…";
+  try {
+    const envelope = emit({
+      source:"operator",
+      target:"supabase-mailbox",
+      kind:"mailbox.deposit",
+      payload:{
+        recipient_id:$("mailRecipient").value.trim(),
+        payload,
+        dedup_key:dedup
+      }
+    });
+    const pending = bridgePromises.get(envelope.event_id);
+    const value = pending ? await pending : null;
+    out.textContent = JSON.stringify(value?.result ?? value ?? {event_id:envelope.event_id}, null, 2);
+  } catch (err) {
+    out.textContent = "HOLD: " + String(err);
+  }
+}
+
+async function brainSearch() {
+  const out = $("brainSearchOut");
+  out.textContent = "searching…";
+  try {
+    const value = await bridgePost("/bridge/brain/search", {
+      query:$("brainQuery").value.trim(),
+      namespace:$("brainNamespace").value.trim() || null,
+      limit:20
+    });
+    out.textContent = JSON.stringify(value.result, null, 2);
+  } catch (err) {
+    out.textContent = "HOLD: " + String(err);
+  }
+}
+
+async function brainRemember() {
+  const out = $("brainRememberOut");
+  const content = $("brainContent").value.trim();
+  if (!content) {
+    out.textContent = "Content is required.";
+    return;
+  }
+  const tags = $("brainTags").value.split(",").map(x => x.trim()).filter(Boolean);
+  out.textContent = "remembering…";
+  try {
+    const envelope = emit({
+      source:"operator",
+      target:"second-brain",
+      kind:"brain.remember",
+      payload:{
+        content,
+        title:$("brainTitle").value.trim() || null,
+        namespace:$("brainRememberNamespace").value.trim() || "global",
+        memory_kind:"note",
+        tags,
+        metadata:{source:"sister-stack-playground"},
+        visibility:$("brainVisibility").value
+      }
+    });
+    const pending = bridgePromises.get(envelope.event_id);
+    const value = pending ? await pending : null;
+    out.textContent = JSON.stringify(value?.result ?? value ?? {event_id:envelope.event_id}, null, 2);
+  } catch (err) {
+    out.textContent = "HOLD: " + String(err);
+  }
+}
+
+subscribers.add((envelope) => {
+  if (envelope.kind === "terminal.status" && envelope.payload?.ready === true) {
+    const status = $("wtermStatus");
+    if (status) {
+      status.className = "status live";
+      status.textContent = "LIVE BROWSER SANDBOX";
+    }
+  }
+});
+
 document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => activate(btn.dataset.tab)));
 
 $("emit").addEventListener("click", () => {
@@ -317,9 +437,9 @@ $("emit").addEventListener("click", () => {
     return;
   }
   emit({
-    source: $("source").value.trim() || "operator",
-    target: $("target").value.trim() || "playground",
-    kind: $("kind").value,
+    source:$("source").value.trim() || "operator",
+    target:$("target").value.trim() || "playground",
+    kind:$("kind").value,
     payload
   });
 });
@@ -327,6 +447,10 @@ $("emit").addEventListener("click", () => {
 $("clearBus").addEventListener("click", () => { localStorage.removeItem(BUS_KEY); renderBus(); });
 $("clearReceipts").addEventListener("click", () => { localStorage.removeItem(RECEIPT_KEY); renderReceipts(); });
 $("refreshForge")?.addEventListener("click", loadForgeProjects);
+$("mailboxPoll")?.addEventListener("click", mailboxPoll);
+$("mailDeposit")?.addEventListener("click", mailboxDeposit);
+$("brainSearch")?.addEventListener("click", brainSearch);
+$("brainRemember")?.addEventListener("click", brainRemember);
 
 $("loadWorkspace").addEventListener("click", () => {
   const url = $("workspaceUrl").value.trim();
@@ -354,4 +478,5 @@ fetch("./config.json", {cache:"no-store"})
 
 renderBus();
 renderReceipts();
+setSupabaseControls(false);
 setupNativeBridge();
