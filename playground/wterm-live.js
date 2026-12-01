@@ -91,7 +91,7 @@ async function boot() {
     mode: "browser-sandbox",
     version: "0.6.1",
     async type(text) { await shell.handleInput(text); },
-    readText() { return term.readText(); },
+    async readText() { return await term.readText(); },
     cwd() { return shell.cwd; }
   };
 }
