@@ -1,0 +1,100 @@
+{
+  "schema": "lvx-sister-stack-playground/1",
+  "channel": "lvx.sister-stack.v1",
+  "rules": {
+    "federation": "Federate, don't fuse",
+    "execution": "DEVICE / JOB / EXECUTE",
+    "browser_secrets": false,
+    "receipts_are_local_only": true
+  },
+  "modules": [
+    {
+      "id": "mcp-hookup",
+      "name": "Lokivelli MCP Hook Up",
+      "status": "LIVE",
+      "layer": "Special Sauce",
+      "summary": "Verified MCP extender path for seat-to-tool reach.",
+      "boundary": "MCP cable / provider adapter. Credentials stay outside browser code."
+    },
+    {
+      "id": "omega-v6",
+      "name": "OMEGA v6",
+      "status": "SOURCE",
+      "layer": "Top Bun",
+      "summary": "Existing command-center/event system donor with EventBus, BroadcastChannel and workbench surfaces.",
+      "boundary": "Existing application architecture. Preserve and bridge; do not replace."
+    },
+    {
+      "id": "cross-seed",
+      "name": "Cross Seed Hub",
+      "status": "SOURCE",
+      "layer": "Playground Bun",
+      "summary": "Existing application dock and cross-seed navigation surface.",
+      "boundary": "Workspace shell. Shared federation contract is additive."
+    },
+    {
+      "id": "forge-control",
+      "name": "Termux Forge Control Plane",
+      "status": "SOURCE",
+      "layer": "Patty 1",
+      "summary": "Local project registry, launch profiles, ports, tunnels and JSONL receipts.",
+      "boundary": "DEVICE / JOB / EXECUTE authority on the phone."
+    },
+    {
+      "id": "supabase-mailbox",
+      "name": "Supabase Mailbox",
+      "status": "HOLD",
+      "layer": "Patty 2",
+      "summary": "Durable mailbox schema and RPC path are applied; authenticated seat JWT acceptance remains HOLD.",
+      "boundary": "Durable seat-to-seat delivery and receipts. No service-role browser access."
+    },
+    {
+      "id": "second-brain",
+      "name": "Second Brain",
+      "status": "HOLD",
+      "layer": "Patty 3",
+      "summary": "Durable brain schema/search path is applied; authenticated seat runtime acceptance remains HOLD.",
+      "boundary": "Durable memory. Mailbox messages reference memories rather than absorbing the store."
+    },
+    {
+      "id": "faiss",
+      "name": "FAISS",
+      "status": "EXTERNAL",
+      "layer": "Cheese 1",
+      "summary": "Candidate fast semantic/vector retrieval lane.",
+      "boundary": "Retrieval index only. Supabase remains durable source of truth."
+    },
+    {
+      "id": "wterm",
+      "name": "wterm",
+      "status": "EXTERNAL",
+      "layer": "Cheese 2",
+      "summary": "Browser terminal component for live seat/job panes.",
+      "boundary": "Terminal surface only. registerTerminal adapter hook is exposed by this playground."
+    },
+    {
+      "id": "superset",
+      "name": "Superset",
+      "status": "EXTERNAL",
+      "layer": "Patty 4",
+      "summary": "Parallel isolated coding-agent worktrees and review lane.",
+      "boundary": "Build/worktree orchestrator. Does not become the core bus."
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "status": "EXTERNAL",
+      "layer": "Patty 5",
+      "summary": "Autonomous worker, scheduled tasks, skill learning and multi-backend execution candidate.",
+      "boundary": "Worker runtime. It stays a replaceable seat."
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "status": "EXTERNAL",
+      "layer": "Bottom Bun",
+      "summary": "Gateway/device/channel adapter candidate.",
+      "boundary": "External channels and device reach. It does not own Sister Stack state."
+    }
+  ]
+}
