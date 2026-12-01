@@ -201,3 +201,7 @@ The private repository remains the operator-side working copy. This public repos
 ## License / platform terms
 
 No license is granted beyond what is stated by the repository owner. Composio and connected applications remain governed by their own terms, permissions, APIs, and rate limits.
+## Supabase mailbox + second brain
+
+The public distribution includes the secret-free Supabase mailbox / second-brain client and configuration contract. See `SECOND_BRAIN.md` and `client/supabase_mailbox_brain.py`. Supply your own Supabase project, publishable key, and authenticated seat JWT through environment variables only.
+
