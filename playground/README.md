@@ -1,22 +1,25 @@
-# Sister Stack Playground v0.1
+# Sister Stack Playground v0.2
 
 Additive operator surface for the existing Lokivelli stack.
 
 This does **not** replace Cross Seed Hub, OMEGA, Forge Control Plane, Supabase mailbox, second brain, or any agent runtime.
 
-## What is implemented on this branch
+## Implemented
 
-- responsive phone-first playground UI
-- MCP Burger stack view
-- evidence-based module status registry
+- responsive phone-first MCP Burger cockpit
 - canonical browser envelope namespace: `lvx.sister-stack.v1`
 - BroadcastChannel local fast lane
 - `postMessage` bridge for embedded/local apps
 - browser-local event log and browser-local receipt ledger
 - workspace iframe dock
-- native bridge hook: `window.LVX_NATIVE_BRIDGE.emit(envelope)`
-- terminal adapter hook: `window.LVX.registerTerminal(name, adapter)`
-- no browser credential fields and no committed secrets
+- live wterm + just-bash browser sandbox seat
+- WebMCP registration on the wterm seat
+- loopback Python bridge for the existing Forge Control Plane
+- server-side Forge token injection for bounded actions only
+- Supabase mailbox + second-brain server-side RPC adapter
+- mailbox poll/deposit controls
+- second-brain search/remember controls
+- no browser credential fields and no committed runtime credentials
 
 ## Envelope v1
 
@@ -35,41 +38,54 @@ This does **not** replace Cross Seed Hub, OMEGA, Forge Control Plane, Supabase m
 }
 ```
 
-The browser envelope is the common handoff shape. It is **not** a new durable queue.
+The envelope is the common handoff shape. It is **not** a new durable queue.
 
 - browser/tab fast lane: BroadcastChannel
 - embedded app bridge: postMessage
-- local runtime handoff: LVX_NATIVE_BRIDGE
+- local runtime handoff: loopback LVX bridge
+- bounded execution: existing Forge Control Plane
 - durable seat delivery: existing Supabase mailbox
+- durable memory: existing Supabase second brain
 - durable execution evidence: existing Forge/SHA/receipt systems
 
 ## wterm boundary
 
-wterm is intentionally not vendored in v0.1. The playground exposes an adapter seat:
+`playground/wterm.html` loads pinned `@wterm/dom@0.6.1` and `@wterm/just-bash@0.6.1` in the browser.
+
+It is a **browser sandbox**, not the Termux host shell. Host PTY access remains a separate boundary.
+
+The terminal registers into the playground through:
 
 ```js
-const unregister = window.LVX.registerTerminal("vesper", {
-  write(text) {
-    terminal.write(text);
-  }
+window.LVX.registerTerminal("sister-stack-shell", {
+  write(text) {},
+  readText() {},
+  sendText(text) {}
 });
 ```
 
-A later package/build step can import `@wterm/dom` or `@wterm/react` without changing the envelope contract.
+## Forge boundary
 
-## Status vocabulary
+The browser does not receive `data/control_token`.
 
-- `LIVE`: verified live path already evidenced
-- `HOLD`: part exists but the stated acceptance boundary is not yet verified
-- `SOURCE`: existing source/build is available for wiring
-- `EXTERNAL`: candidate external component, not claimed installed or connected
+`bridge/server.py` talks to the existing Forge API on loopback and injects `X-Forge-Token` server-side only for the bounded Forge actions already supported by the control plane.
 
-## Run locally
+## Supabase boundary
+
+The browser does not receive:
+
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_ACCESS_TOKEN`
+- any service-role credential
+
+The bridge uses the existing authenticated-seat RPC contract. If an authenticated seat JWT is not configured, the mailbox/brain controls stay HOLD.
+
+## Run on Termux / integrated mode
 
 From the repo root:
 
 ```bash
-python3 -m http.server 8765
+bash bridge/run_termux.sh
 ```
 
 Open:
@@ -78,4 +94,19 @@ Open:
 http://127.0.0.1:8765/playground/
 ```
 
-No key is needed to load the playground.
+The launcher discovers an existing `termux_forge_control_plane/data/control_token` under `$HOME` when available. It does not create, rotate, or print the token.
+
+## Static preview only
+
+```bash
+python3 -m http.server 8765
+```
+
+The UI and browser sandbox terminal still load, but Forge/Supabase bridge controls correctly show HOLD.
+
+## Status vocabulary
+
+- `LIVE`: verified against the stated acceptance boundary
+- `HOLD`: implementation exists but that acceptance boundary is not verified/configured
+- `SOURCE`: existing source/build is available for wiring
+- `EXTERNAL`: external component or adapter boundary, not automatically claimed installed
