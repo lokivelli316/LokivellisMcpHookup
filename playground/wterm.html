@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020503">
+<title>Sister Stack wterm Seat</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@wterm/dom@0.6.1/src/terminal.css">
+<style>
+:root{--bg:#020503;--panel:#07110a;--line:#245033;--green:#55ff7c;--orange:#ff9b2f;--blue:#55bdff;--text:#eef8f0;--muted:#9db0a2}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:radial-gradient(circle at 80% 0,#0c321a 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+.shell{min-height:100%;padding:10px;display:grid;grid-template-rows:auto 1fr auto;gap:9px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);background:#061009e8;border-radius:14px;padding:9px}
+.title{font-weight:950;letter-spacing:.08em;flex:1}.title b{color:var(--green)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:.78rem;font-weight:900}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.loading{color:var(--orange)}.live{color:var(--green)}.hold{color:#ffd36c}.bad{color:#ff6565}
+#terminal{min-height:390px;height:min(70vh,720px);border:1px solid var(--line);border-radius:14px;box-shadow:0 0 36px #55ff7c18;
+ --term-fg:#d9ffe0;--term-bg:#010302;--term-cursor:#55ff7c;
+ --term-color-0:#07100a;--term-color-1:#ff6565;--term-color-2:#55ff7c;--term-color-3:#ffbd5a;
+ --term-color-4:#55bdff;--term-color-5:#82b7ff;--term-color-6:#59e5d0;--term-color-7:#d9ffe0;
+ --term-color-8:#597060;--term-color-9:#ff8b71;--term-color-10:#87ff9e;--term-color-11:#ffd36c;
+ --term-color-12:#82caff;--term-color-13:#a7c4ff;--term-color-14:#7dffe9;--term-color-15:#ffffff}
+.note{color:var(--muted);padding:0 4px}.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#07100a;color:var(--text);padding:0 12px;font-weight:800;cursor:pointer}
+button:hover{border-color:var(--green)}
+@media(max-width:700px){.shell{padding:6px}.bar{border-radius:12px}#terminal{height:68vh;min-height:360px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="bar">
+  <div class="title">SISTER STACK <b>wterm SEAT</b></div>
+  <span id="status" class="pill loading">LOADING</span>
+  <button id="clear">Clear</button>
+  <button id="demo">Bus demo</button>
+</header>
+<section id="terminal" aria-label="Sister Stack browser terminal"></section>
+<footer class="note">
+  Browser sandbox terminal. No host filesystem, Termux PTY, Composio key, Supabase token or service credential is exposed here.
+  <span class="mono">wterm 0.6.1 · just-bash 3.6.0</span>
+</footer>
+</main>
+<script type="module" src="./wterm-live.js"></script>
+</body>
+</html>
