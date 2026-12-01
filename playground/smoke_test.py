@@ -8,7 +8,7 @@ required = [
     ROOT / "index.html",
     ROOT / "app.js",
     ROOT / "config.json",
-    ROOT.parent / "assets" / "mcp-burger-hero.jpg",\n    ROOT / "wterm.html",\n    ROOT / "wterm-live.js",
+    ROOT.parent / "assets" / "mcp-burger-hero.jpg",\n    ROOT / "wterm.html",\n    ROOT / "wterm-live.js",\n    ROOT.parent / "bridge" / "server.py",\n    ROOT.parent / "bridge" / "test_bridge.py",
 ]
 missing = [str(p.relative_to(ROOT.parent)) for p in required if not p.exists()]
 if missing:
@@ -49,4 +49,4 @@ for token in ["lvx.sister-stack.v1","BroadcastChannel","LVX_NATIVE_BRIDGE","regi
         raise SystemExit(f"missing JS contract token: {token}")
 
 print(f"PASS: playground static contract; modules={len(mods)} ids={len(p.ids)}")
-\n# wterm browser seat must keep browser sandbox separate from host PTY.\nwterm_js = (ROOT / "wterm-live.js").read_text()\nfor token in ["@wterm/dom@0.6.1","@wterm/just-bash@0.6.1","just-bash@3.6.0","browser-sandbox","registerTerminal"]:\n    if token not in wterm_js:\n        raise SystemExit(f"missing wterm-live.js contract token: {token}")\nprint("PASS: wterm-live.js contract")\n
+\n# wterm browser seat must keep browser sandbox separate from host PTY.\nwterm_js = (ROOT / "wterm-live.js").read_text()\nfor token in ["@wterm/dom@0.6.1","@wterm/just-bash@0.6.1","just-bash@3.6.0","browser-sandbox","registerTerminal"]:\n    if token not in wterm_js:\n        raise SystemExit(f"missing wterm-live.js contract token: {token}")\nprint("PASS: wterm-live.js contract")\n\nbridge_py = (ROOT.parent / "bridge" / "server.py").read_text()\nfor token in ["127.0.0.1:8796","X-Forge-Token","forge.action","ALLOWED_FORGE_ACTIONS","control_token"]:\n    if token not in bridge_py:\n        raise SystemExit(f"missing Forge bridge contract token: {token}")\nprint("PASS: Forge bridge contract")\n
