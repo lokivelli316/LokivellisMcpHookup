@@ -62,15 +62,17 @@ jobs:
           npm install --no-save playwright@1.65.1
           npx playwright install --with-deps chromium
 
-      - name: Serve playground
+      - name: Serve playground through loopback bridge
+        env:
+          FORGE_ORIGIN: http://127.0.0.1:8796
         run: |
-          python3 -m http.server 8765 >/tmp/lvx-http.log 2>&1 &
-          echo $! >/tmp/lvx-http.pid
+          python3 bridge/server.py --bind 127.0.0.1 --port 8765 >/tmp/lvx-bridge.log 2>&1 &
+          echo $! >/tmp/lvx-bridge.pid
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:8765/playground/wterm.html >/dev/null && exit 0
+            curl -fsS http://127.0.0.1:8765/bridge/status >/dev/null && exit 0
             sleep 1
           done
-          cat /tmp/lvx-http.log
+          cat /tmp/lvx-bridge.log
           exit 1
 
       - name: Browser acceptance
