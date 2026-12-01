@@ -1,6 +1,6 @@
 # Lokivelli MCP Hook Up
 
-![Lokivelli MCP Hook Up](assets/lokivelli-mcp-hookup.png)
+![Lokivelli MCP Hook Up](assets/mcp-burger-hero.jpg)
 
 A public, credential-free copy of the working **Lokivelli-try2stopme-mcp** extender. It connects an agent or operator seat to Composio's hosted MCP endpoint without storing API keys, tokens, passwords, account IDs, or connected-app credentials in the repository.
 
@@ -147,7 +147,7 @@ The client intentionally keeps a narrow transport surface:
 ├── .gitignore
 ├── index.html
 ├── assets/
-│   └── lokivelli-mcp-hookup.png
+│   └── mcp-burger-hero.jpg
 ├── client/
 │   ├── mcp_client.py
 │   └── requirements.txt
