@@ -222,3 +222,9 @@ The v0.2 line adds the `lvx.sister-stack.v1` envelope, BroadcastChannel fast lan
 ## Loopback bridge safety
 
 `bridge/server.py` injects the Forge token and the seat JWT server-side, so every request it accepts acts with those credentials. It answers only requests addressed to loopback, sent from its own page or from a local tool (no `Origin`), carrying `Content-Type: application/json`. A website open in the phone's browser can no longer start Forge tunnels or write to the mailbox or second brain through it; `bridge/test_bridge.py` covers that.
+
+## Playground safety
+
+- The playground only takes `postMessage` envelopes from its own origin. Anything else is refused, with a `refused_foreign_origin` receipt.
+- The wterm seat runs from a vendored, reproducible bundle (`playground/vendor/`, see its README for rebuild and sha256), with no CDN code at runtime.
+- `playground/security_e2e.mjs` proves both in a real browser, along with the bridge refusal.

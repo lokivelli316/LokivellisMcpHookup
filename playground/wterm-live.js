@@ -1,5 +1,6 @@
-import { WTerm } from "https://esm.sh/@wterm/dom@0.6.1";
-import { BashShell } from "https://esm.sh/@wterm/just-bash@0.6.1?deps=just-bash@3.6.0";
+// Vendored, no CDN at runtime: @wterm/dom@0.6.1 + @wterm/just-bash@0.6.1 + just-bash@3.6.0
+// bundled into ./vendor/wterm-bundle.js (see vendor/README.md for how to rebuild and verify).
+import { WTerm, BashShell } from "./vendor/wterm-bundle.js";
 
 const status = document.getElementById("status");
 const host = document.getElementById("terminal");
