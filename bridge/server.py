@@ -259,8 +259,42 @@ class BridgeHandler(SimpleHTTPRequestHandler):
                 {"ok": False, "error": f"{type(exc).__name__}: {exc}"},
             )
 
+    def _request_guard(self, method: str) -> bool:
+        """Only this machine's own pages and local tools may drive the bridge.
+
+        The bridge injects the Forge token and the seat JWT server-side, so any
+        request it accepts acts with those credentials. Loopback binding alone
+        does not stop a website open in the phone's browser from sending one
+        (no-cors POST, or DNS rebinding), so every /bridge/ call must:
+          - be addressed to a loopback Host (blocks DNS rebinding),
+          - come from the bridge's own origin when a browser sends an Origin,
+          - not be a cross-site no-cors request (Sec-Fetch-Site),
+          - carry Content-Type: application/json when it has a body (POST).
+        Local CLI/MCP callers send no Origin and pass unchanged.
+        """
+        host = (self.headers.get("Host") or "").strip().lower()
+        hostname = host[1:].split("]")[0] if host.startswith("[") else host.rsplit(":", 1)[0]
+        if hostname not in {"127.0.0.1", "localhost", "::1"}:
+            self._json(403, {"ok": False, "error": "bridge only answers requests addressed to loopback"})
+            return False
+        origin = self.headers.get("Origin")
+        if origin and origin.lower() != f"http://{host}":
+            self._json(403, {"ok": False, "error": "cross-origin request refused"})
+            return False
+        if not origin and self.headers.get("Sec-Fetch-Site") not in (None, "none", "same-origin"):
+            self._json(403, {"ok": False, "error": "cross-site request refused"})
+            return False
+        if method == "POST":
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json":
+                self._json(415, {"ok": False, "error": "Content-Type must be application/json"})
+                return False
+        return True
+
     def do_GET(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
+        if path.startswith("/bridge/") and not self._request_guard("GET"):
+            return
 
         try:
             if path == "/bridge/status":
@@ -334,6 +368,8 @@ class BridgeHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
+        if not self._request_guard("POST"):
+            return
 
         try:
             body = self._body()
