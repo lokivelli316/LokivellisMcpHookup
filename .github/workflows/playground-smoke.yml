@@ -27,6 +27,7 @@ jobs:
           node --check playground/app.js
           node --check playground/wterm-live.js
           node --check playground/wterm_e2e.mjs
+          node --check playground/security_e2e.mjs
           node --check playground/playground_e2e.mjs
 
       - name: Termux launcher syntax
@@ -96,3 +97,4 @@ jobs:
         run: |
           node playground/wterm_e2e.mjs
           node playground/playground_e2e.mjs
+          node playground/security_e2e.mjs

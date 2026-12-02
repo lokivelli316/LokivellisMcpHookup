@@ -5,6 +5,7 @@ import json
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -109,6 +110,31 @@ class BridgeTest(unittest.TestCase):
         )
         with urllib.request.urlopen(req, timeout=3) as response:
             return json.loads(response.read())
+
+    def raw_post(self, path, body=b"{}", headers=None):
+        req = urllib.request.Request(self.base + path, data=body, method="POST", headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=3) as response:
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    def test_websites_cannot_drive_forge_through_the_bridge(self):
+        """Regression: a page on any site could open a Forge tunnel with the injected token."""
+        FakeForge.seen_token = None
+        attacks = [
+            {"Content-Type": "text/plain", "Origin": "https://evil.example"},           # no-cors form-style POST
+            {"Content-Type": "text/plain"},                                               # simple POST, Origin stripped
+            {"Content-Type": "application/json", "Origin": "https://evil.example"},     # CORS attempt
+            {"Content-Type": "application/json", "Sec-Fetch-Site": "cross-site"},        # no-cors w/o Origin
+            {"Content-Type": "application/json", "Host": "rebind.evil.example"},        # DNS rebinding
+        ]
+        for headers in attacks:
+            self.assertIn(self.raw_post("/bridge/forge/projects/demo/tunnel/start", headers=headers), (403, 415), headers)
+        self.assertIsNone(FakeForge.seen_token, "Forge must never be reached by a cross-site request")
+        # the playground itself (same origin, JSON) still works
+        same = {"Content-Type": "application/json", "Origin": self.base, "Sec-Fetch-Site": "same-origin"}
+        self.assertEqual(self.raw_post("/bridge/forge/projects/demo/start", headers=same), 200)
 
     def test_status_redacts_forge_token_and_supabase_values(self):
         data = self.get("/bridge/status")

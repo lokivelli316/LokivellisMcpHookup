@@ -115,7 +115,9 @@ function emit(input) {
   addReceipt(envelope, "emitted", {transport:"browser-local"});
   if (channel) channel.postMessage(envelope);
   window.dispatchEvent(new CustomEvent("lvx-envelope", {detail: envelope}));
-  handoffToNativeBridge(envelope);
+  // Callers that care await bridgePromises; this extra catch only stops a failed
+  // handoff from surfacing as an unhandled rejection (the bridge_error receipt is kept).
+  handoffToNativeBridge(envelope)?.catch(() => {});
   subscribers.forEach(fn => {
     try { fn(envelope); } catch (err) { console.error(err); }
   });
@@ -143,9 +145,16 @@ if ("BroadcastChannel" in window) {
   channel.onmessage = (event) => ingest(event.data, "BroadcastChannel");
 }
 
+// Only this playground's own origin may post envelopes onto the bus. A foreign page
+// that frames or opens the playground is refused and the refusal is receipted.
 window.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || data.namespace !== NS || !data.envelope) return;
+  if (event.origin !== location.origin) {
+    const e = validateEnvelope(data.envelope) ? data.envelope : makeEnvelope({source:"unknown", target:"bus", kind:"refused"});
+    addReceipt(e, "refused_foreign_origin", {transport:"postMessage", origin:String(event.origin).slice(0, 200)});
+    return;
+  }
   ingest(data.envelope, "postMessage");
 });
 
@@ -363,8 +372,12 @@ async function mailboxDeposit() {
       }
     });
     const pending = bridgePromises.get(envelope.event_id);
-    const value = pending ? await pending : null;
-    out.textContent = JSON.stringify(value?.result ?? value ?? {event_id:envelope.event_id}, null, 2);
+    if (!pending) {
+      out.textContent = `HOLD: no bridge is connected, so nothing was stored.\nStart the loopback bridge and reload. (event ${envelope.event_id} stayed on the local bus only)`;
+      return;
+    }
+    const value = await pending;
+    out.textContent = JSON.stringify(value?.result ?? value, null, 2);
   } catch (err) {
     out.textContent = "HOLD: " + String(err);
   }
